@@ -2,7 +2,8 @@ import math
 import streamlit as st
 import matplotlib.pyplot as plt
 from matriks import (kali_matriks, determinan_2x2, eliminasi_gauss,
-                     selesaikan_spl, transpose, tambah, kali_skalar, eigen_2x2)
+                     selesaikan_spl, transpose, tambah, kali_skalar, eigen_2x2,
+                     bentuk_rref)
 
 
 def reset():
@@ -28,6 +29,8 @@ r = st.session_state.get("r", 0)
 
 st.title("Simulator Transformasi Geometri 2D")
 st.button("Reset", on_click=reset)
+
+st.header("Fitur Utama: Transformasi Geometri")
 
 # ---------- Pilih bangun (matriks 2 x n: baris 1 = x, baris 2 = y) ----------
 nama = st.selectbox("Pilih bangun", ["Huruf F", "Segitiga", "Persegi", "Titik sendiri"],
@@ -105,9 +108,27 @@ if abs(det) < 1e-9:
 elif det < 0:
     st.info("Orientasi terbalik (tercermin)")
 
+# ---------- Eigen ----------
+st.subheader("Nilai dan Vektor Eigen")
+pasangan = eigen_2x2(A)
+if not pasangan:
+    st.info("Tidak ada eigen real")
+for lam, v in pasangan:
+    Av = kali_matriks(A, [[v[0]], [v[1]]])
+    st.write(f"λ = {lam:g}, v = ({v[0]:g}, {v[1]:g})")
+    st.write(f"A·v = ({Av[0][0]:g}, {Av[1][0]:g})")
+    st.write(f"λ·v = ({lam*v[0]:g}, {lam*v[1]:g})")
+    m = max(abs(v[0]), abs(v[1]), abs(Av[0][0]), abs(Av[1][0])) + 1
+    gambar_panah([([Av[0][0], Av[1][0]], "red", "A·v"), (v, "blue", "v")], m)
+
+# ---------- Modul eksplorasi ----------
+st.header("Modul Eksplorasi")
+st.caption("Materi pendamping. Tidak dipakai untuk menggambar transformasi.")
+
 # ---------- OBE ----------
 st.subheader("OBE dan Rank")
-eselon, rank, langkah = eliminasi_gauss(A)
+eselon, rank, langkah = bentuk_rref(A)
+st.write("Langkah OBE sampai eselon baris tereduksi (RREF):")
 st.write(langkah)
 st.table(eselon)
 st.write("Rank:", rank)
@@ -147,16 +168,3 @@ st.write("Vektor basis sebelum dan sesudah")
 batas_basis = max(abs(n) for baris in A for n in baris) + 1
 gambar_panah([([1, 0], "blue", "e1"), ([0, 1], "green", "e2"),
               (e_hasil[0], "red", "A·e1"), (e_hasil[1], "orange", "A·e2")], batas_basis)
-
-# ---------- Eigen ----------
-st.subheader("Nilai dan Vektor Eigen")
-pasangan = eigen_2x2(A)
-if not pasangan:
-    st.info("Tidak ada eigen real")
-for lam, v in pasangan:
-    Av = kali_matriks(A, [[v[0]], [v[1]]])
-    st.write(f"λ = {lam:g}, v = ({v[0]:g}, {v[1]:g})")
-    st.write(f"A·v = ({Av[0][0]:g}, {Av[1][0]:g})")
-    st.write(f"λ·v = ({lam*v[0]:g}, {lam*v[1]:g})")
-    m = max(abs(v[0]), abs(v[1]), abs(Av[0][0]), abs(Av[1][0])) + 1
-    gambar_panah([([Av[0][0], Av[1][0]], "red", "A·v"), (v, "blue", "v")], m)
