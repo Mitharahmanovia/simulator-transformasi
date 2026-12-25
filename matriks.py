@@ -1,0 +1,82 @@
+def kali_matriks(A, B):
+    baris = len(A)
+    kolom = len(B[0])
+    hasil = [[0] * kolom for _ in range(baris)]
+    for i in range(baris):
+        for j in range(kolom):
+            for k in range(len(B)):
+                hasil[i][j] += A[i][k] * B[k][j]
+    return hasil
+
+def determinan_2x2(A):
+    return A[0][0] * A[1][1] - A[0][1] * A[1][0]
+
+def eliminasi_gauss(A):
+    M = [baris[:] for baris in A]      # salin agar A tidak berubah
+    langkah = []
+    pivot = 0
+    for kolom in range(len(M[0])):
+        # cari baris yang angkanya tidak nol
+        p = None
+        for r in range(pivot, len(M)):
+            if abs(M[r][kolom]) > 1e-9:
+                p = r
+                break
+        if p is None:
+            continue
+        if p != pivot:                 # OBE 1: tukar baris
+            M[pivot], M[p] = M[p], M[pivot]
+            langkah.append(f"Tukar R{pivot+1} dan R{p+1}")
+        for r in range(pivot + 1, len(M)):   # OBE 2: nolkan bawah pivot
+            f = M[r][kolom] / M[pivot][kolom]
+            if f != 0:
+                M[r] = [x - f * y for x, y in zip(M[r], M[pivot])]
+                langkah.append(f"R{r+1} = R{r+1} - ({f:g}) R{pivot+1}")
+        pivot += 1
+    return M, pivot, langkah
+
+def selesaikan_spl(A, b):
+    gabung = [A[i] + [b[i]] for i in range(len(A))]   # matriks [A|b]
+    M, rank_gabung, _ = eliminasi_gauss(gabung)
+    _, rank_A, _ = eliminasi_gauss(A)
+    n = len(A[0])
+    if rank_A < rank_gabung:
+        return "Tidak ada solusi", None
+    if rank_A < n:
+        return "Tak hingga banyak solusi", None
+    x = [0] * n
+    for i in range(n - 1, -1, -1):                    # substitusi balik
+        jumlah = sum(M[i][j] * x[j] for j in range(i + 1, n))
+        x[i] = (M[i][n] - jumlah) / M[i][i]
+    return "Solusi tunggal", x
+
+def transpose(A):
+    return [[A[i][j] for i in range(len(A))] for j in range(len(A[0]))]
+
+def tambah(A, B):
+    return [[A[i][j] + B[i][j] for j in range(len(A[0]))] for i in range(len(A))]
+
+def kali_skalar(k, A):
+    return [[k * x for x in baris] for baris in A]
+
+def eigen_2x2(A):
+    a, b = A[0]
+    c, d = A[1]
+    tr = a + d
+    det = determinan_2x2(A)
+    D = tr**2 - 4 * det          # dari λ² - tr·λ + det = 0
+    if D < -1e-9:
+        return []                # tidak ada eigen real
+    akar = max(D, 0) ** 0.5
+    if abs(b) < 1e-9 and abs(c) < 1e-9 and abs(a - d) < 1e-9:
+        return [(a, [1, 0]), (a, [0, 1])]
+    pasangan = []
+    for lam in sorted({(tr + akar) / 2, (tr - akar) / 2}, reverse=True):
+        if abs(b) > 1e-9:
+            v = [b, lam - a]
+        elif abs(c) > 1e-9:
+            v = [lam - d, c]
+        else:
+            v = [1, 0] if abs(lam - a) < 1e-9 else [0, 1]
+        pasangan.append((lam, v))
+    return pasangan
